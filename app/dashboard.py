@@ -10,19 +10,20 @@ if str(ROOT) not in sys.path:
 
 import pandas as pd
 import streamlit as st
-from app import repository, workflow_repository
+from app import repository, workflow_repository, admin_pages
 from app.workflow import TransferPreflightError, build_transfer_preview
 from app.logic import DEMO_DATE, DEFAULT_STAY_END, as_currency, scenario_totals, sum_column
 
 st.set_page_config(page_title="HousingOps | Decision Support", page_icon="🏠", layout="wide")
 st.title("🏠 HousingOps")
-st.caption("Student housing decision support | Read-only PostgreSQL prototype")
+st.caption("Student housing decision support | PostgreSQL")
 
 with st.sidebar:
     st.header("Explore")
     page = st.radio(
         "View",
-        ("Overview", "Bed availability", "RA coverage", "Room-change matching", "Historical occupancy"),
+        ("Overview", "Bed availability", "RA coverage", "Room-change matching", "Historical occupancy",
+         "Request management", "RA staffing management", "Demand and supply"),
     )
     as_of = st.date_input(
         "Operational reference date", value=DEMO_DATE,
@@ -133,12 +134,18 @@ def matching():
                 if current is None:
                     st.error("The request is no longer available. Refresh the request list.")
                 else:
-                    assignments = workflow_repository.resident_assignments_for_preview(selected, end)
                     try:
+                        if current["status"] != "pending" or current["desired_move_date"] >= end:
+                            raise TransferPreflightError("Request changed or is no longer pending. Refresh the selection.")
+                        fresh = repository.matching_beds(selected, current["desired_move_date"], end)
+                        candidate = next((r for r in fresh if r["bed_id"] == destination), None)
+                        if candidate is None:
+                            raise TransferPreflightError("Destination is no longer eligible. Refresh the selection.")
+                        assignments = workflow_repository.resident_assignments_for_preview(selected, end)
                         proposal = build_transfer_preview(
                             request=current,
-                            candidate=by_bed[destination],
-                            eligible_beds=rows,
+                            candidate=candidate,
+                            eligible_beds=fresh,
                             intersecting_assignments=assignments,
                             stay_end=end,
                         )
@@ -190,6 +197,12 @@ try:
         ra_coverage()
     elif page == "Room-change matching":
         matching()
+    elif page == "Request management":
+        admin_pages.request_management(as_of)
+    elif page == "RA staffing management":
+        admin_pages.staffing_management(as_of)
+    elif page == "Demand and supply":
+        admin_pages.demand_page(as_of)
     else:
         history()
 except repository.DatabaseNotConfigured as exc:

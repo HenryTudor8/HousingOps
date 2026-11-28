@@ -130,3 +130,7 @@ With the PostgreSQL database already populated and your private `DATABASE_URL` i
 ```
 
 The interface provides read-only vacancy snapshots, RA staffing gaps, fictional request matching and real historical occupied-space summaries. See the [app guide](app/README.md) and [development roadmap](docs/project_roadmap.md). **Its live Neon connection and rendered UI still need to be tested locally.**
+
+## Final milestone application increment
+
+The application now includes request CRUD, RA assignment management and demand/supply reporting. Writes default to disabled; local editing requires a separate Neon development URL. See [application guide](app/README.md) and [acceptance checks](docs/app_acceptance_checks.md). Actual transfer approval remains unimplemented. Live CRUD verification is outstanding.

@@ -23,8 +23,51 @@ class DatabaseNotConfigured(RuntimeError):
     """The local Neon DATABASE_URL has not been configured."""
 
 
+def writes_enabled() -> bool:
+    load_dotenv(ROOT / ".env")
+    return os.environ.get("HOUSINGOPS_ENABLE_WRITES", "").strip() == "1"
+
+
+def _endpoint(dsn: str) -> str:
+    """Normalize Neon direct/pooler hosts; fail closed on ambiguous targets."""
+    from urllib.parse import urlsplit, parse_qsl
+    try:
+        url = urlsplit(dsn)
+        host = url.hostname or ""
+        allowed = {"sslmode", "channel_binding", "connect_timeout", "application_name"}
+        if (url.scheme not in ("postgres", "postgresql") or not host
+                or not host.endswith(".neon.tech") or "," in host
+                or any(key not in allowed for key, _ in parse_qsl(url.query))):
+            raise ValueError
+        first, *rest = host.lower().split(".")
+        if first.endswith("-pooler"):
+            first = first[:-7]
+        return ".".join([first, *rest])
+    except ValueError:
+        raise DatabaseNotConfigured(
+            "Development mode requires two unambiguous Neon PostgreSQL endpoint URLs."
+        ) from None
+
+
+def write_database_url() -> str:
+    """Require explicit opt-in and a distinct development endpoint.
+
+    The user must independently verify the Neon branch and use local-only
+    access. Distinct hosts alone do not prove distinct databases.
+    """
+    if not writes_enabled():
+        raise DatabaseNotConfigured("Writes are disabled. Use the separate local development configuration.")
+    main = os.environ.get("DATABASE_URL", "").strip()
+    dev = os.environ.get("HOUSINGOPS_DEV_DATABASE_URL", "").strip()
+    if not main or not dev or _endpoint(main) == _endpoint(dev):
+        raise DatabaseNotConfigured("Configure a separate Neon development endpoint; never reuse the baseline endpoint.")
+    return dev
+
+
 def database_url() -> str:
     load_dotenv(ROOT / ".env")
+    if writes_enabled():
+        return write_database_url()
     dsn = os.environ.get("DATABASE_URL", "").strip()
     if not dsn:
         raise DatabaseNotConfigured(

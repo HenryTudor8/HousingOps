@@ -1,50 +1,66 @@
-# HousingOps Streamlit dashboard prototype
+# HousingOps application
 
-This is the first **read-only application increment** after Milestone 2. The instructor's Milestone 3 rubric has not yet been incorporated, and this is not a production-grade housing system.
-
-## Pages implemented
-
-- Overview: modeled bed totals, confirmed occupancy and vacancy by hall at a selected date.
-- Bed availability: 0/7/14/30-day vacancy snapshots, which do **not** guarantee an entire stay.
-- RA coverage: active fictional RA assignments and floors lacking coverage.
-- Room-change matching: preference-ranked candidate beds filtered by room type, ceiling, eligibility and *full proposed stay*. No reservation is made.
-- Transfer preview: a **read-only** preflight review of a chosen candidate bed and a proposed assignment change. It does not authorize or execute a transfer.
-- Historical occupancy: 2022–24 public occupied-space totals and property drilldown, distinct from synthetic operations.
-
-The prototype reads the existing 16-table Neon/PostgreSQL database. It does **not** add tables, change Milestone 2 code, or perform CRUD.
+Eight Streamlit views use the existing 16-table PostgreSQL schema. Operational
+data is fictional; historical occupancy is public aggregate data.
 
 ## Run locally
 
-From the HousingOps root folder in Windows PowerShell, with Python 3.11 and the existing virtual environment:
+From the repository root in PowerShell:
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app/dashboard.py
-```
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    .\.venv\Scripts\python.exe -m streamlit run app/dashboard.py --server.address 127.0.0.1
 
-The database must already be populated, and the private local `.env` must contain your working `DATABASE_URL`. If the password was previously exposed in GitHub history, rotate it in Neon before running the app.
+Use the populated baseline Neon database URL in ignored .env for read-only mode.
+Do not copy a connection string into GitHub or the report.
 
-Streamlit will provide a localhost URL, generally `http://localhost:8501`.
+## Enable isolated development editing
 
-## Offline test commands
+In Neon, create a separate branch from the populated baseline (for example,
+housingops-dev). Create or select a compute endpoint for that branch, then copy
+its own connection URL. Verify the branch in the Neon console. Keep DATABASE_URL
+pointing to the original baseline. Add these entries to the local .env:
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest tests\test_app_logic.py tests\test_app_repository.py -v
-```
+    HOUSINGOPS_ENABLE_WRITES=1
+    HOUSINGOPS_DEV_DATABASE_URL=<your separate Neon branch connection URL>
 
-The tests check pure helper functions and mocked database-query behavior. **They do not connect to Neon or prove that the Streamlit interface has been rendered successfully.** A manual walkthrough remains necessary.
+Restart Streamlit. In development mode **all application reads and writes**
+use the development connection, including the dashboards. A matching baseline
+host is rejected (including the pooled/direct variants). Distinct endpoint
+hosts alone cannot prove distinct branches; verify this yourself in Neon.
+Set HOUSINGOPS_ENABLE_WRITES=0 and restart to return to baseline reads.
 
-## Expected demonstrations
+This mode is for private local testing only; it is NOT authentication. Never
+enable writes on public hosting. Use a dedicated SELECT-only role for a public
+demo. Never expose database owner credentials. Rotate any previously exposed
+password, even if the current template no longer contains it.
 
-For the original fictional baseline `2026-10-28`, previous Milestone 2 results were 144 modeled beds, 34 open beds, RA gaps at Cooper floor 3 and Pride floor 2, and 34/39/45/49 open beds at 0/7/14/30 days. The four request scenarios yielded 7/10/0/0 complete-stay matches for a stay ending `2027-05-15` (exclusive). Treat these as test expectations, not newly executed UI evidence.
+## Application workflows
 
-## Security boundaries
+- Overview, bed availability, RA coverage, matching and historical occupancy:
+  existing read-only analytics. October 28, 2026 is the seed reference date.
+- Request management: search/filter; create a synthetic draft or pending request;
+  update move date, room type, budget, floor, ranked preferences and status;
+  cancel; hard-delete app-created draft/cancelled requests only. Preferences
+  are saved in the same transaction; deletion cascades via the existing FK.
+- RA staffing management: add and edit coverage for existing synthetic RAs;
+  deactivate or cancel assignments. PostgreSQL rejects overlapping active
+  assignments for the same staff member.
+- Demand and supply: count distinct pending requests and distinct eligible beds
+  by preference building and room type, using full-stay vacancy and eligibility
+  rules. A bed may serve multiple requests as a candidate; the report is not
+  a simultaneous matching solution.
+- Transfer preview: refresh request and candidate checks before showing proposed
+  changes. Does not modify bed assignments or approve requests.
 
-- All queries use fixed SQL with bound psycopg parameters.
-- Each read begins with `SET TRANSACTION READ ONLY`.
-- Database credentials remain in ignored `.env`; connection errors are not shown raw to the user.
-- This is not an authenticated administrator portal. Do **not** publicly deploy it with database owner credentials or real resident information.
-- For deployment, create a separate database role with `SELECT` privileges only.
-- A future approved move must be transactional, authorized and concurrency-safe. The current matching view is recommendation-only.
+No schema migration is required. Atomic room-transfer approval, real concurrency
+tests and SQL consistency review remain a separate workstream; see
+[workflow handoff](../docs/workflow_handoff.md).
 
-See the [project roadmap](../docs/project_roadmap.md) for additional work.
+## Verification
+
+Run from repository root:
+
+    .\.venv\Scripts\python.exe -m pytest -v
+
+See [application acceptance checks](../docs/app_acceptance_checks.md).
+Offline tests alone do not prove the UI or live PostgreSQL transactions work.
