@@ -1,0 +1,27 @@
+# HousingOps development and delivery record
+
+## Evolution
+
+| Increment | Implemented outcome |
+| --- | --- |
+| Milestone 1 | Housing capacity, RA coverage and room-change decision-support proposal; provisional relational design |
+| Milestone 2 | 16-table schema, deterministic data pipeline, SQL analytics, CRUD and integrity demonstrations |
+| Application development | Streamlit analytics, guarded request CRUD and RA staffing, demand/supply register, read-only transfer preview |
+| Transaction integration | Partner's transfer service, audit migration and integration tests; reviewed approval and receipt UI |
+| Stage 4A / 4B | Operational Register interface and remediation of browser audit findings |
+| Stage 5 | 87 offline and four opt-in live integration tests passed; 26 write-mode browser checks and eight read-only routes passed, with scoped limitations |
+| Stage 6 | Documentation reconciliation and merge preparation |
+
+## Baseline checks
+
+On the seed reference date 2026-10-28: 144 modeled beds, 110 occupied, 34 vacant; vacancy checkpoints 34/39/45/49; 11 of 13 floors covered; Cooper 3 and Pride 2 uncovered; first four requests 7/10/0/0 full-stay matches. Historical totals: 5873/5732/452/5705/5702/257. Private development/test data may differ after mutations.
+
+## Remaining delivery work
+
+Verify a secure read-only deployment (or obtain explicit instructor approval for a local-only alternative), archive sanitized evidence, independently author individual reports and record a 3–5 minute accessible demonstration with both contributors. Do not claim deployment or submission is complete until verified.
+
+## Deferred enhancements
+
+Authenticated administrator roles, complete authorization enforcement, full accessibility review, contextual links, responsive polish, detailed per-condition match exclusion diagnostics, simultaneous allocation optimization and predictive models remain potential extensions. The current demand report is candidate-set analysis, not an actual forecast or reservation system. Do not use actual student records.
+
+See [architecture](architecture.md), [acceptance checks](app_acceptance_checks.md), [Stage 4B](stage4b_audit_remediation.md) and [workflow handoff](workflow_handoff.md).

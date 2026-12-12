@@ -1,0 +1,8 @@
+# HousingOps Operational Register. Presentation only; no secrets.
+[theme]
+base = "light"
+primaryColor = "#315D50"
+backgroundColor = "#F5F4EF"
+secondaryBackgroundColor = "#E6E8E1"
+textColor = "#272D29"
+font = "sans serif"

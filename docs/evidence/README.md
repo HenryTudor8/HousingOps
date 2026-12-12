@@ -38,3 +38,7 @@ The `crud_03_read_before_update.csv` export supplements the missing immediately-
 - `integrity_03_confirm_zero_invalid_assignments.png`: neither rejected test record was inserted.
 
 All resident, room, RA and request evidence describes a **fictional 2026–27 demonstration**, not actual N.C. A&T residents or occupancy. Historical data refers only to public 2022–24 occupied-space counts.
+
+## Final application evidence
+
+[Final acceptance record](../app_acceptance_checks.md) documents the reported December 12 automated runs, browser CRUD/staffing/transfer results and read-only checks. The original terminal logs, browser reports and final acceptance screenshot archive are held separately by the operator; archive sanitized copies during final evidence collection. Do not confuse baseline SQL evidence above with the mutated development and final-test branches. No credentials or private connection strings belong in this directory.

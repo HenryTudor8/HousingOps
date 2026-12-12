@@ -14,8 +14,7 @@ All commands are run from the repository root using Python 3.11 and packages fro
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# First obtain the original public workbook.
-# Save it as data/raw/Project Data.xlsx.
+# Use the original workbook tracked at data/raw/Project Data.xlsx.
 .\.venv\Scripts\python.exe scripts\clean_public_data.py
 
 # The fictional 2026-27 test scenario:
@@ -29,6 +28,6 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe scripts\load_database.py
 ```
 
-The generated raw/processed data remain local and ignored by Git. The loader **refuses to insert into nonempty tables**; create a new empty database or development branch for repeat testing. If an error occurs during data loading, PostgreSQL rolls back the transaction.
+Generated processed data remain local and ignored by Git; the original workbook is preserved from main. The loader **refuses to insert into nonempty tables**; create a new empty database for repeat loading. A branch copied from a populated database is not empty. If an error occurs during data loading, PostgreSQL rolls back the transaction.
 
 See [data source guidance](../docs/data_sources.md), [synthetic methodology](../docs/synthetic_data.md), and [SQL notes](../sql/README.md).

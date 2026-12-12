@@ -2,9 +2,9 @@
 
 **DSCI-D 532 | Fall 2026 | Sanchit Kumar and Viswambhara Chinmaye Palaparthi**
 
-HousingOps is a PostgreSQL-based demonstration of university housing operations. It supports date-aware bed availability, Resident Assistant (RA) coverage checks, ranked room-change recommendations, and historical housing occupancy analysis. The planned next stage is a Streamlit web interface.
+HousingOps is a PostgreSQL and Streamlit decision-support demonstration for university housing administrators. Its eight workspaces combine date-aware inventory, RA coverage, ranked full-stay room-change matching, private administrative CRUD and atomic transfer approval, demand/supply analysis, and public historical occupancy.
 
-**Milestone 2 status:** Implemented database with 16 PostgreSQL tables, a reproducible Python data pipeline, SQL queries, CRUD demonstrations, and integrity tests. The web application is **not yet implemented**, which is permitted for this milestone. Final project target: December 13, 2026.
+**Final implementation:** 16 normalized baseline tables; 17 on migrated private development branches. The Operational Register interface and all existing automated tests were validated locally on December 12, 2026. Public deployment verification is a separate delivery step. Submission target: December 13, 2026.
 
 ## What is real and what is simulated?
 
@@ -16,21 +16,22 @@ HousingOps is a PostgreSQL-based demonstration of university housing operations.
 
 | Path | Purpose |
 | --- | --- |
-| [`sql/`](sql/README.md) | Schema, verification, four application-query scripts, CRUD and invalid-data tests |
+| [`sql/`](sql/README.md) | Schema, verification, application queries, CRUD, integrity tests and approval audit migration |
 | [`scripts/`](scripts/README.md) | Historical cleaning, seeded synthetic data generation, and PostgreSQL loading |
-| [`tests/`](tests/README.md) | ETL and synthetic-data validation tests |
-| [`docs/schema_erd.md`](docs/schema_erd.md) | Implemented 16-table ERD, keys, and cardinalities |
+| [`tests/`](tests/README.md) | 91 offline and opt-in live PostgreSQL test cases |
+| [`docs/schema_erd.md`](docs/schema_erd.md) | Implemented baseline and audit ERD, keys, and cardinalities |
 | [`docs/data_sources.md`](docs/data_sources.md) | Public-data provenance and historical totals |
 | [`docs/synthetic_data.md`](docs/synthetic_data.md) | Synthetic rules, source limitations, and test scenarios |
 | [`docs/evidence/`](docs/evidence/README.md) | Exported query results and Neon screenshots |
-| [`app/`](app/README.md) | Streamlit application plans for later milestones |
-| [`data/`](data/README.md) | Local source workbook and reproducibly generated CSV locations |
+| [`app/`](app/README.md) | Eight workspaces, local setup and guarded writes |
+| [`data/`](data/README.md) | Source workbook and reproducible generated CSV locations |
+| [`docs/project_roadmap.md`](docs/project_roadmap.md) | Development evolution and remaining delivery steps |
 
 ## Prerequisites
 
 - Python **3.11**, standard Windows distribution (other compatible Python versions may work but were not the tested setup).
 - PostgreSQL **17 or newer**, local or hosted (tested with **Neon PostgreSQL 18**).
-- Access to the original **`Project Data.xlsx`** workbook used for Milestone 1. This workbook is *not* committed to this repository; see [data instructions](data/README.md).
+- Access to the original **`Project Data.xlsx`** workbook used for Milestone 1. The original workbook is tracked at `data/raw/Project Data.xlsx` in the final merged repository; see [data instructions](data/README.md).
 - A PostgreSQL connection URL with CREATE privileges, stored locally in `.env`.
 
 ## Reproduce the database on Windows (PowerShell)
@@ -46,7 +47,7 @@ py -3.11 -m venv .venv
 
 **2. Prepare public data**
 
-Obtain the course-approved N.C. A&T workbook and save it as `data/raw/Project Data.xlsx`. Then:
+Use the tracked course-approved N.C. A&T workbook at `data/raw/Project Data.xlsx`. Then:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\clean_public_data.py
@@ -83,7 +84,7 @@ Never commit `.env` or share a URL containing a password. The template itself co
 .\.venv\Scripts\python.exe scripts\load_database.py
 ```
 
-The loader checks all CSVs and relationships, verifies column compatibility, requires all destination tables to be empty, and inserts the 16 datasets **within one transaction**. Successful completion prints `Success: 16 tables loaded and verified. Transaction committed.` To repeat the import, use another **empty** database or Neon development branch. Do not rerun the loader against the already populated database.
+The loader checks all CSVs and relationships, verifies column compatibility, requires all destination tables to be empty, and inserts the 16 datasets **within one transaction**. Successful completion prints `Success: 16 tables loaded and verified. Transaction committed.` To repeat the import, use another **empty** database. A child of a populated Neon branch is not empty. Do not rerun the loader against the already populated database.
 
 ## Run the application queries
 
@@ -104,16 +105,55 @@ Run each statement within a multi-query file **separately** in the SQL Editor.
 
 The normalized model separates properties, terms, observations, buildings, floors, rooms, beds, rates, residents, dated assignments, RA staffing, and ranked room-change preferences. Half-open date intervals `[start_date, end_date)` allow sequential occupancy but reject overlapping confirmed assignments for the same bed or resident using PostgreSQL GiST exclusion constraints.
 
-Availability at one point in time does **not** guarantee full-stay availability. The room-change SQL checks the entire proposed stay ending `2027-05-15` (exclusive). Matching queries make recommendations only; they do not assign beds. A final application must implement move approval as an atomic database transaction and enforce appropriate authorization.
+Availability at one point in time does **not** guarantee full-stay availability. The room-change SQL checks the entire proposed stay ending `2027-05-15` (exclusive). Matching and preview queries make recommendations only. The separately confirmed approval service performs the source shortening, destination insertion, request approval and audit insertion in one transaction. The proposed stay end must equal the source assignment end. Locking, revalidation and database exclusion constraints protect against overlapping assignments. Local write opt-in is not authenticated user access.
 
 No real student names, housing assignments, or RA rosters are included. Synthetic inventory is an intentionally partial demonstration, not institutional capacity. Historical term totals are not used to claim current vacancies or predictive accuracy.
 
 ## Attribution, AI use, and collaboration
 
-Source URLs and data-reconciliation notes are in [`docs/data_sources.md`](docs/data_sources.md). The historical workbook must be acquired from the approved course/source location; a publicly accessible downloadable copy has **not** been verified in this repository.
+Source URLs and data-reconciliation notes are in [`docs/data_sources.md`](docs/data_sources.md). The original workbook tracked on main is preserved; no independent public download URL for the exact source has been verified.
 
-ChatGPT (OpenAI) assisted with schema/code drafting, Python generator and tests, SQL query examples, debugging, and documentation. Sanchit executed the scripts in Neon and checked database counts, query outputs, CRUD before/after states, and expected constraint failures. Design decisions and responsibility remain with the team.
+ChatGPT (OpenAI) assisted with schema/code drafting, Python generator and tests, SQL query examples, debugging, interface implementation/refinement, test planning, browser acceptance review and technical documentation. Sanchit executed the scripts in Neon and checked database counts, query outputs, CRUD before/after states, and expected constraint failures. Design decisions and responsibility remain with the team.
 
-Milestone 2 implementation was led by **Sanchit Kumar**, following the team's ERD discussion with **Viswambhara Chinmaye Palaparthi**. Both members submit their own individual contribution statement per course instructions.
+Milestone 2 implementation was led by **Sanchit Kumar**, following the team's ERD discussion with **Viswambhara Chinmaye Palaparthi**. Viswambhara contributed the transfer transaction service, audit migration and service/integration tests; Sanchit integrated the service into the administrator UI and coordinated local validation and design refinement. Verify individual contributions against commit history and personal work records. Each member writes their own individual report and contribution statement.
 
+## Run the final application
 
+After populating the baseline and configuring the ignored local `.env`, launch from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app/dashboard.py --server.address 127.0.0.1
+```
+
+The workspace index exposes eight routes:
+
+| Campus | Administration | Analysis |
+| --- | --- | --- |
+| 01 Overview | 04 Mobility Engine | 07 Demand and supply |
+| 02 Bed availability | 05 Request management | 08 Historical occupancy |
+| 03 RA coverage | 06 RA staffing | |
+
+Read-only is the default. For private local editing, create a separate Neon child of the **populated** baseline, apply [migration 07](sql/07_transfer_approval.sql) to that child, and configure its endpoint as `HOUSINGOPS_DEV_DATABASE_URL` with `HOUSINGOPS_ENABLE_WRITES=1`. All reads and writes then use that child. With writes disabled, reads intentionally return to `DATABASE_URL`. Never enable writes on a public deployment. Use a dedicated SELECT-only database role, not owner credentials. See [app guide](app/README.md) and [architecture](docs/architecture.md).
+
+## Final verification
+
+The tested implementation revision was `7361d65`. On December 12, the operator reported 87 offline tests passed and 4 live integration tests passed separately (9.88 seconds), with zero failures. Browser acceptance exercised 26 write-mode checks and eight read-only routes. The interface audit resolved all nine original high-priority interface findings. See [acceptance results](docs/app_acceptance_checks.md), [Stage 4B remediation](docs/stage4b_audit_remediation.md) and [testing guide](tests/README.md). These are scoped test results, not a claim of exhaustive security or accessibility validation.
+
+The ordinary test command skips the four live tests by design:
+
+```powershell
+.\.venv\Scripts\python.exe -m compileall -q app
+.\.venv\Scripts\python.exe -m pytest -v --tb=no
+```
+
+Run opt-in integration tests only on a separately verified disposable child of the untouched baseline with migration 07 applied. Do not rerun them on the demonstration database: existing approved transfers can occupy fixture beds.
+
+## Delivery
+
+- [Documentation index](docs/README.md)
+- [Relational model](docs/schema_erd.md)
+- [Workflow and transaction handoff](docs/workflow_handoff.md)
+- [Development and delivery status](docs/project_roadmap.md)
+- [Evidence index](docs/evidence/README.md)
+
+The public app URL and video URL should be supplied only after deployment and access verification. Local development is for fictional demonstration only. The application does not forecast actual demand or guarantee simultaneous matching across overlapping candidate sets. The individual graded report is separately authored by each teammate.
