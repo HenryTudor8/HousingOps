@@ -1,7 +1,9 @@
-"""HousingOps read-only Streamlit dashboard. Run: python -m streamlit run app/dashboard.py."""
+"""HousingOps Streamlit dashboard with private development editing. Run: python -m streamlit run app/dashboard.py."""
 from __future__ import annotations
 import sys
 from datetime import date
+from dataclasses import asdict
+from uuid import uuid4
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,8 +12,9 @@ if str(ROOT) not in sys.path:
 
 import pandas as pd
 import streamlit as st
-from app import repository, workflow_repository, admin_pages
-from app.workflow import TransferPreflightError, build_transfer_preview
+from app import repository, admin_pages, transfer_actions
+from app.workflow import TransferPreflightError
+from app.admin_validation import AdminError
 from app.logic import DEMO_DATE, DEFAULT_STAY_END, as_currency, scenario_totals, sum_column
 
 st.set_page_config(page_title="HousingOps | Decision Support", page_icon="🏠", layout="wide")
@@ -96,7 +99,27 @@ def ra_coverage():
 
 def matching():
     st.subheader("Room-change recommendations")
-    st.write("Select a pending fictional request. Candidates respect its preference rank, eligibility, room type, price ceiling and full proposed stay.")
+    st.write("Ranked candidates respect building preferences, eligibility, room type, price and full-stay availability.")
+    editing = repository.writes_enabled()
+    if editing:
+        st.warning("Private fictional development database only. Approval changes assignments and writes an audit record. This is not authentication.")
+        audit_ready = transfer_actions.audit_table_exists()
+        receipt = st.session_state.get("last_transfer_receipt")
+        if receipt is not None:
+            st.success("Transfer committed: " + receipt.request_id)
+            show_table([asdict(receipt)])
+            if st.button("Dismiss receipt"):
+                del st.session_state["last_transfer_receipt"]
+                st.rerun()
+        if audit_ready:
+            with st.expander("Transfer approval history"):
+                show_table(transfer_actions.recent_approvals(), "No approved transfers yet.")
+        else:
+            st.warning("Approval unavailable: apply sql/07_transfer_approval.sql on the development branch.")
+    else:
+        audit_ready = False
+        st.info("Read-only mode. No transfers or reservations can be committed.")
+        st.session_state.pop("last_transfer_receipt", None)
     requests = repository.pending_requests()
     if not requests:
         st.info("No pending requests were found.")
@@ -111,63 +134,64 @@ def matching():
     end = st.date_input("Proposed stay end (exclusive)", value=DEFAULT_STAY_END, key="end_date")
     if not isinstance(end, date) or end <= request["desired_move_date"]:
         st.warning("The proposed stay end must follow the request's desired move date.")
+        st.session_state.pop("transfer_review", None)
         return
     rows = repository.matching_beds(selected, request["desired_move_date"], end)
     st.metric("Eligible candidate beds", len(rows))
     show_table(rows, "No candidate bed meets all constraints throughout this stay.")
-    if rows:
-        with st.expander("Preview a possible transfer (no database changes)"):
-            st.caption(
-                "This is a preflight review, not an approval. A separate transactional "
-                "database implementation is still needed before any room can be transferred."
+    if not rows:
+        st.session_state.pop("transfer_review", None)
+        return
+    with st.expander("Review a possible transfer", expanded=True):
+        st.caption("Review the proposed changes first. The stay end must equal the existing assignment end. No changes occur during preview.")
+        by_bed = {str(row["bed_id"]): row for row in rows}
+        destination = st.selectbox(
+            "Candidate bed", options=list(by_bed),
+            format_func=lambda bed: (
+                f"{bed} | {by_bed[bed]['building_name']} room {by_bed[bed]['room_number']}"
+            ), key="transfer_preview_bed_" + selected,
+        )
+        selection = (selected, destination, end, editing)
+        if st.session_state.get("transfer_review_selection") != selection:
+            st.session_state.pop("transfer_review", None)
+            st.session_state["transfer_review_selection"] = selection
+        if st.button("Build read-only transfer preview", key="preview_transfer"):
+            st.session_state.pop("transfer_review", None)
+            try:
+                proposal = transfer_actions.refresh_preview(selected, destination, end)
+            except TransferPreflightError as exc:
+                st.warning(str(exc))
+            else:
+                st.session_state["transfer_review"] = proposal
+                st.session_state["transfer_review_nonce"] = uuid4().hex
+        proposal = st.session_state.get("transfer_review")
+        if proposal is not None:
+            st.success("Preflight checks passed for the reviewed snapshot.")
+            st.write(
+                f"Resident {proposal.resident_id}: proposed move to "
+                f"{proposal.destination_building}, room {proposal.destination_room} ({proposal.destination_bed_id})."
             )
-            by_bed = {str(row["bed_id"]): row for row in rows}
-            destination = st.selectbox(
-                "Candidate bed", options=list(by_bed),
-                format_func=lambda bed: (
-                    f"{bed} | {by_bed[bed]['building_name']} "
-                    f"room {by_bed[bed]['room_number']}"
-                ), key="transfer_preview_bed",
-            )
-            if st.button("Build read-only transfer preview", key="preview_transfer"):
-                current = workflow_repository.request_context_for_preview(selected)
-                if current is None:
-                    st.error("The request is no longer available. Refresh the request list.")
-                else:
-                    try:
-                        if current["status"] != "pending" or current["desired_move_date"] >= end:
-                            raise TransferPreflightError("Request changed or is no longer pending. Refresh the selection.")
-                        fresh = repository.matching_beds(selected, current["desired_move_date"], end)
-                        candidate = next((r for r in fresh if r["bed_id"] == destination), None)
-                        if candidate is None:
-                            raise TransferPreflightError("Destination is no longer eligible. Refresh the selection.")
-                        assignments = workflow_repository.resident_assignments_for_preview(selected, end)
-                        proposal = build_transfer_preview(
-                            request=current,
-                            candidate=candidate,
-                            eligible_beds=fresh,
-                            intersecting_assignments=assignments,
-                            stay_end=end,
-                        )
-                    except TransferPreflightError as exc:
-                        st.warning(str(exc))
+            show_table(proposal.as_rows())
+            st.caption("Preview only. The transaction revalidates business rules; availability can change before approval.")
+            if editing and audit_ready:
+                nonce = st.session_state["transfer_review_nonce"]
+                with st.form("approve_transfer_" + nonce):
+                    st.caption("Approving actor: local-demo-admin (fictional demonstration label, not verified identity).")
+                    confirmed = st.checkbox("I reviewed the proposed transfer and confirm the database changes.")
+                    submitted = st.form_submit_button("Approve transfer", type="primary")
+                if submitted:
+                    if not confirmed:
+                        st.warning("Confirm the reviewed transfer first.")
                     else:
-                        st.success("Preflight checks passed for this read-only snapshot.")
-                        st.write(
-                            f"Resident {proposal.resident_id}: proposed move to "
-                            f"{proposal.destination_building}, room {proposal.destination_room} "
-                            f"({proposal.destination_bed_id})."
-                        )
-                        st.dataframe(
-                            pd.DataFrame(proposal.as_rows()),
-                            hide_index=True,
-                            use_container_width=True,
-                        )
-                        st.info(
-                            "No INSERT, UPDATE or DELETE occurred. A real approval must "
-                            "recheck availability under appropriate transaction locking."
-                        )
-    st.warning("Read-only results: this page cannot reserve beds, approve moves or change resident records.")
+                        try:
+                            result = transfer_actions.approve_reviewed(proposal, confirmed)
+                        except (AdminError, TransferPreflightError) as exc:
+                            st.warning(str(exc))
+                            st.session_state.pop("transfer_review", None)
+                        else:
+                            st.session_state["last_transfer_receipt"] = result
+                            st.session_state.pop("transfer_review", None)
+                            st.rerun()
 
 
 def history():

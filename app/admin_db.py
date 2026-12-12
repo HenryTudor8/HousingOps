@@ -1,6 +1,6 @@
 """Controlled application CRUD for fictional requests and RA assignments.
 
-No bed assignment updates or transfer approvals. The write switch is a local
+The shared transaction context also supports the transfer service. The write switch is a local
 development safeguard, not authentication or proof of Neon branch identity.
 """
 from contextlib import contextmanager
@@ -32,13 +32,13 @@ def write_cursor():
             "23505": "A duplicate record or pending request already exists.",
             "23503": "A referenced record no longer exists. Refresh and try again.",
             "23514": "The database rejected an invalid value or date.",
-            "23P01": "This RA already has an overlapping active assignment.",
+            "23P01": "An overlapping confirmed bed, resident or active RA assignment conflicts with this operation.",
             "55P03": "Another operation is using this record. Retry shortly.",
             "40001": "Concurrent changes detected. Refresh and retry.",
             "40P01": "Concurrent changes detected. Refresh and retry.",
             "57014": "The database operation timed out. Try again.",
         }
-        raise AdminError(messages.get(exc.sqlstate, "Database write failed. No changes were committed.")) from None
+        raise AdminError(messages.get(exc.sqlstate, "Database write failed. Refresh and verify the current database state before retrying.")) from None
 
 def residents():
     return repository.fetch_all("""

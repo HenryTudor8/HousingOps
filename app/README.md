@@ -1,6 +1,6 @@
 # HousingOps application
 
-Eight Streamlit views use the existing 16-table PostgreSQL schema. Operational
+Eight Streamlit views use the 16-table baseline schema, plus the approval audit table in development. Operational
 data is fictional; historical occupancy is public aggregate data.
 
 ## Run locally
@@ -50,11 +50,23 @@ password, even if the current template no longer contains it.
   rules. A bed may serve multiple requests as a candidate; the report is not
   a simultaneous matching solution.
 - Transfer preview: refresh request and candidate checks before showing proposed
-  changes. Does not modify bed assignments or approve requests.
+  changes. The preview itself does not write. The proposed stay end must match
+  the existing source assignment end.
+- Transfer approval: first run sql/07_transfer_approval.sql on the isolated
+  development branch only. Select a pending request and candidate in Room-change
+  matching, build a preview, confirm and approve. The service commits the source
+  assignment update, new assignment, request status and audit together.
+  A receipt and recent audit history appear in the matching page.
+  The actor label is fictional, not authenticated. The preview is refreshed
+  before approval; the backend revalidates eligibility under transaction locks,
+  rather than implementing a versioned compare-and-swap of the reviewed snapshot.
 
-No schema migration is required. Atomic room-transfer approval, real concurrency
-tests and SQL consistency review remain a separate workstream; see
-[workflow handoff](../docs/workflow_handoff.md).
+Opt-in integration tests require a disposable development branch with the audit
+migration applied and a baseline without the audit table.
+
+    $env:HOUSINGOPS_RUN_TRANSFER_INTEGRATION="1"
+    .\.venv\Scripts\python.exe -m pytest tests/test_transfer_service_integration.py -v --tb=no
+    Remove-Item Env:HOUSINGOPS_RUN_TRANSFER_INTEGRATION
 
 ## Verification
 
