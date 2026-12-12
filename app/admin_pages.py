@@ -1,18 +1,14 @@
 """Streamlit administrative pages; never approve a room transfer here."""
 from datetime import timedelta
-import pandas as pd
 import streamlit as st
 
-from app import admin_db, repository, demand
+from app import admin_db, repository, demand, presentation as p
 from app.admin_validation import AdminError
 from app.logic import DEFAULT_STAY_END
 
 
-def _table(rows):
-    if rows:
-        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
-    else:
-        st.info("No records match the selection.")
+def _table(rows, **kwargs):
+    p.table(rows, **kwargs)
 
 
 def _write_ready():
@@ -48,13 +44,16 @@ def _select(label, options, current=None, key=None):
 def _request_fields(types, halls, as_of, row=None):
     row = row or {}
     created = row.get("created_date", as_of)
-    move = st.date_input("Desired move date", value=row.get("desired_move_date", created + timedelta(days=7)))
-    room_type = _select("Room type", types, row.get("room_type_id"))
-    budget = st.number_input("Maximum semester price (USD)", min_value=0.0,
-                             max_value=99999999.99, step=50.0,
-                             value=float(row.get("max_semester_price_usd", 3900)), format="%.2f")
-    floor = st.number_input("Preferred floor (0 = any)", min_value=0, max_value=2147483647,
-                            value=int(row.get("preferred_floor_number") or 0), step=1)
+    left, right = st.columns(2)
+    with left:
+        move = st.date_input("Desired move date", value=row.get("desired_move_date", created + timedelta(days=7)))
+        room_type = _select("Room type", types, row.get("room_type_id"))
+    with right:
+        budget = st.number_input("Maximum semester price (USD)", min_value=0.0,
+                                 max_value=99999999.99, step=50.0,
+                                 value=float(row.get("max_semester_price_usd", 3900)), format="%.2f")
+        floor = st.number_input("Preferred floor (0 = any)", min_value=0, max_value=2147483647,
+                                value=int(row.get("preferred_floor_number") or 0), step=1)
     buildings = st.multiselect("Ranked buildings (select in preference order)", list(halls),
                                default=[b for b in row.get("building_ids", []) if b in halls],
                                format_func=halls.get)
@@ -63,16 +62,23 @@ def _request_fields(types, halls, as_of, row=None):
 
 
 def request_management(as_of):
-    st.subheader("Room-change request management")
+    p.page_header("05 / ADMINISTRATION","Request register", "Room-change work queue · creation, search, revision and cancellation")
     _notice()
     editable = _write_ready()
     rows = admin_db.requests()
-    statuses = st.multiselect("Filter by status", ["draft", "pending", "approved", "rejected", "cancelled"],
-                              default=["draft", "pending", "approved", "rejected", "cancelled"])
-    search = st.text_input("Search by resident name or request ID").strip().casefold()
+    states = ["draft", "pending", "approved", "rejected", "cancelled"]
+    p.facts([(state.capitalize(),sum(r["status"]==state for r in rows)) for state in states])
+    p.section("01 / Request queue")
+    filters, lookup = st.columns([1.25,1])
+    with filters:
+        statuses = st.multiselect("Filter by status", states, default=states)
+    with lookup:
+        search = st.text_input("Search by resident name or request ID").strip().casefold()
     visible = [r for r in rows if r["status"] in statuses and
                (not search or search in (r["display_name"] + " " + r["request_id"]).casefold())]
-    _table([{k: v for k, v in r.items() if k not in ("building_ids", "room_type_id")} for r in visible])
+    st.caption(f"{len(visible)} of {len(rows)} records shown")
+    _table([{k: v for k, v in r.items() if k not in ("building_ids", "room_type_id")} for r in visible],
+           order=["request_id","status","display_name","desired_move_date","room_type_name","max_semester_price_usd","preferred_buildings"])
     if not editable:
         return
     residents = {r["resident_id"]: r["display_name"] for r in admin_db.residents()}
@@ -81,6 +87,7 @@ def request_management(as_of):
     if not residents or not types or not halls:
         st.warning("Required reference data is missing.")
         return
+    p.section("02 / Record actions")
     with st.expander("Create a fictional request"):
         with st.form("create_request"):
             resident = _select("Resident", residents)
@@ -117,21 +124,30 @@ def request_management(as_of):
 
 def _staff_fields(staff, floors, as_of, row=None):
     row = row or {}
-    staff_id = _select("RA", staff, row.get("staff_id"))
-    floor_id = _select("Floor", floors, row.get("floor_id"))
-    start = st.date_input("Start date", value=row.get("start_date", as_of))
-    end = st.date_input("End date (exclusive)", value=row.get("end_date", as_of + timedelta(days=30)))
+    left, right = st.columns(2)
+    with left:
+        staff_id = _select("RA", staff, row.get("staff_id"))
+        start = st.date_input("Start date", value=row.get("start_date", as_of))
+    with right:
+        floor_id = _select("Floor", floors, row.get("floor_id"))
+        end = st.date_input("End date (exclusive)", value=row.get("end_date", as_of + timedelta(days=30)))
     states = ["active", "inactive", "cancelled"]
     status = st.selectbox("Coverage status", states, index=states.index(row.get("status", "active")))
     return staff_id, floor_id, start, end, status
 
 
 def staffing_management(as_of):
-    st.subheader("RA staffing management")
+    p.page_header("06 / ADMINISTRATION","RA assignment register","Effective-dated staff-to-floor relationships")
     _notice()
     editable = _write_ready()
     rows = admin_db.staffing()
-    _table(rows)
+    current = [r for r in rows if r["status"]=="active" and r["start_date"]<=as_of<r["end_date"]]
+    p.facts([("Assignment records",len(rows)),("Active on reference date",len(current)),("Reference date",as_of)])
+    p.section("01 / Assignment periods")
+    p.staffing_chart(rows,"staffing_periods")
+    st.caption("Schedule includes stored active, inactive and cancelled records; only active records spanning the reference date count toward coverage.")
+    p.section("02 / Assignment register")
+    _table(rows,order=["building_name","floor_number","display_name","status","start_date","end_date","staff_floor_assignment_id"])
     if not editable:
         return
     staff = {r["staff_id"]: r["display_name"] for r in admin_db.ra_staff()}
@@ -139,6 +155,7 @@ def staffing_management(as_of):
     if not staff or not floors:
         st.warning("RA or floor reference data is missing.")
         return
+    p.section("03 / Record actions")
     with st.expander("Create RA coverage assignment"):
         with st.form("new_staffing"):
             fields = _staff_fields(staff, floors, as_of)
@@ -157,18 +174,19 @@ def staffing_management(as_of):
 
 
 def demand_page(as_of):
-    st.subheader("Housing demand and eligible supply")
-    st.write("Compare pending requests with move dates in the selected window against distinct candidate beds.")
+    p.page_header("07 / ANALYSIS","Demand and eligible supply",f"Pending move dates from {as_of} · grouped by building and room type")
     end = st.date_input("Common proposed stay end (exclusive)", value=DEFAULT_STAY_END)
     if end <= as_of:
         st.warning("Choose an end date after the reference date.")
         return
     rows = demand.demand_by_building(as_of, end)
     if rows:
-        frame = pd.DataFrame(rows)
-        frame["segment"] = frame["building_name"] + " | " + frame["room_type_name"]
-        st.bar_chart(frame.set_index("segment")[["interested_requests", "distinct_eligible_beds"]], stack=False)
-        _table(rows)
+        gaps = [r for r in rows if r["pressure_gap"]>0 or r["requests_without_match"]>0]
+        p.brief(f"{len(gaps)} of {len(rows)} preference segments show a positive gap or unmatched requests.")
+        p.section("01 / Candidate supply comparison")
+        p.demand_chart(rows,"demand_comparison")
+        p.section("02 / Pressure register")
+        _table(rows,order=["building_name","room_type_name","interested_requests","distinct_eligible_beds","pressure_gap","requests_without_match","first_choice_requests"])
     else:
         st.info("No ranked pending requests in this date window.")
     st.caption("Requests can appear in multiple preference segments. Distinct candidate beds are counted once "

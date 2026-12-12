@@ -76,3 +76,18 @@ Run from repository root:
 
 See [application acceptance checks](../docs/app_acceptance_checks.md).
 Offline tests alone do not prove the UI or live PostgreSQL transactions work.
+
+
+## Operational Register (Stage 4)
+
+The eight pages are grouped into Campus, Administration and Analysis. The
+presentation-only helpers in app/presentation.py and the light theme in
+.streamlit/config.toml provide consistent editorial hierarchy, fine rules,
+legible tables, and data-driven spatial and chronological graphics. Native
+Streamlit forms remain the source of all interactions. No schema or query
+changes are needed for this redesign. Restart Streamlit from the repository
+root to load the theme. Select the light theme in Streamlit settings if a
+previous browser theme preference overrides it.
+
+See [design acceptance and regression checks](../docs/stage4_design_review.md)
+before recording the final demo.
