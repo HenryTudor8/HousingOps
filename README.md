@@ -4,7 +4,7 @@
 
 HousingOps is a PostgreSQL and Streamlit decision-support demonstration for university housing administrators. Its eight workspaces combine date-aware inventory, RA coverage, ranked full-stay room-change matching, private administrative CRUD and atomic transfer approval, demand/supply analysis, and public historical occupancy.
 
-**Final implementation:** 16 normalized baseline tables; 17 on migrated private development branches. The Operational Register interface and all existing automated tests were validated locally on December 12, 2026. Public deployment verification is a separate delivery step. Submission target: December 13, 2026.
+**Final implementation:** 16 normalized baseline tables; 17 on migrated private development branches. The Operational Register interface and all existing automated tests were validated locally on December 12, 2026. Public read-only deployment was subsequently independently verified. Submission target: December 13, 2026.
 
 ## What is real and what is simulated?
 
@@ -117,6 +117,12 @@ ChatGPT (OpenAI) assisted with schema/code drafting, Python generator and tests,
 
 Milestone 2 implementation was led by **Sanchit Kumar**, following the team's ERD discussion with **Viswambhara Chinmaye Palaparthi**. Viswambhara contributed the transfer transaction service, audit migration and service/integration tests; Sanchit integrated the service into the administrator UI and coordinated local validation and design refinement. Verify individual contributions against commit history and personal work records. Each member writes their own individual report and contribution statement.
 
+## Public demonstration
+
+**[Launch HousingOps on Streamlit Community Cloud](https://housingops-d532.streamlit.app/)**
+
+Independent cloud-browser acceptance on December 12, 2026 confirmed public access without authentication, all eight workspaces, baseline reconciliation, filters and read-only transfer preview. The hosted app deliberately does not expose mutations; the private local demonstration exercises CRUD and committed transfers on a separate migrated development branch. See [deployment verification](docs/deployment_verification.md).
+
 ## Run the final application
 
 After populating the baseline and configuring the ignored local `.env`, launch from the repository root:
@@ -156,4 +162,4 @@ Run opt-in integration tests only on a separately verified disposable child of t
 - [Development and delivery status](docs/project_roadmap.md)
 - [Evidence index](docs/evidence/README.md)
 
-The public app URL and video URL should be supplied only after deployment and access verification. Local development is for fictional demonstration only. The application does not forecast actual demand or guarantee simultaneous matching across overlapping candidate sets. The individual graded report is separately authored by each teammate.
+The [public app](https://housingops-d532.streamlit.app/) is deployed and independently checked. The video URL remains a separate delivery item, to be supplied after recording and access verification. Local development is for fictional demonstration only. The application does not forecast actual demand or guarantee simultaneous matching across overlapping candidate sets. The individual graded report is separately authored by each teammate.

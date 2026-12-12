@@ -42,3 +42,7 @@ All resident, room, RA and request evidence describes a **fictional 2026–27 de
 ## Final application evidence
 
 [Final acceptance record](../app_acceptance_checks.md) documents the reported December 12 automated runs, browser CRUD/staffing/transfer results and read-only checks. The original terminal logs, browser reports and final acceptance screenshot archive are held separately by the operator; archive sanitized copies during final evidence collection. Do not confuse baseline SQL evidence above with the mutated development and final-test branches. No credentials or private connection strings belong in this directory.
+
+## Public deployment evidence
+
+The operator supplied HousingOps-Deployment-Verification.md and HousingOps-Screenshot-Evidence.zip. The archive contains eight top-of-workspace PNGs rendered from eight original PDF page captures; it is not a full-page screenshot archive. [Deployment verification](../deployment_verification.md) summarizes the independent cloud-browser observations. The original archive remains with the operator for Stage 8 collection.

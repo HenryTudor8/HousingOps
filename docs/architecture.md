@@ -34,7 +34,7 @@ flowchart TD
 
 Local private demo: loopback Streamlit server, distinct migrated development endpoint, explicit write opt-in. Final-test is a disposable populated child of the original baseline, not a clone of the already modified demo branch. Preserve both until evidence is collected.
 
-Public demo: host the same application with writes disabled and a dedicated SELECT-only login on the baseline. Use hosting secrets/environment configuration; never commit .env or .streamlit/secrets.toml. Do not expose owner credentials or private development endpoints. Verify effective database privileges and all eight routes in an independent session before sharing the public URL. Deployment is not yet verified at the Stage 6 documentation checkpoint.
+Public demo: [Streamlit Community Cloud](https://housingops-d532.streamlit.app/) hosts the application from main with writes disabled. The operator confirmed configuring and checking a dedicated SELECT-only baseline role; the browser assessor did not independently inspect database privileges or hosting secrets. An unauthenticated cloud-browser assessment on December 12 confirmed all eight routes, expected baseline data and absence of mutation controls. See [deployment verification](deployment_verification.md). Never commit .env or .streamlit/secrets.toml or expose owner credentials or private development endpoints.
 
 ## Limitations
 

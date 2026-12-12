@@ -10,7 +10,8 @@
 | Transaction integration | Partner's transfer service, audit migration and integration tests; reviewed approval and receipt UI |
 | Stage 4A / 4B | Operational Register interface and remediation of browser audit findings |
 | Stage 5 | 87 offline and four opt-in live integration tests passed; 26 write-mode browser checks and eight read-only routes passed, with scoped limitations |
-| Stage 6 | Documentation reconciliation and merge preparation |
+| Stage 6 | Documentation reconciliation, merge into main (79346f7), and operator-reported post-merge regression: 87 passed, four intentionally skipped |
+| Stage 7 | Public read-only Streamlit deployment and independent unauthenticated eight-workspace acceptance; pass with limitations |
 
 ## Baseline checks
 
@@ -18,7 +19,7 @@ On the seed reference date 2026-10-28: 144 modeled beds, 110 occupied, 34 vacant
 
 ## Remaining delivery work
 
-Verify a secure read-only deployment (or obtain explicit instructor approval for a local-only alternative), archive sanitized evidence, independently author individual reports and record a 3–5 minute accessible demonstration with both contributors. Do not claim deployment or submission is complete until verified.
+Archive sanitized evidence, independently author individual reports and record a 3–5 minute accessible demonstration with both contributors. The public read-only app is available at https://housingops-d532.streamlit.app/. Demonstrate write workflows on the private local application; ensure this split satisfies the instructor's requirements. Submission and video access verification remain outstanding.
 
 ## Deferred enhancements
 

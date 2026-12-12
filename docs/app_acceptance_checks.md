@@ -39,6 +39,10 @@ Read-only mode deliberately routes to DATABASE_URL rather than the private dev U
 
 The operator supplied HousingOps-Audit.md, HousingOps-Audit-Verification.md, HousingOps-Functional-Acceptance.md and HousingOps-Acceptance-Evidence ZIP. Preserve the original logs and sanitized screenshots for final evidence collection. This summary records their reported outcomes; the original final browser evidence is not archived by this documentation change.
 
-## Recheck after final merge and deployment
+## Post-merge and hosted verification
 
-Verify clean checkout, dependencies, source workbook and generated CSVs; run compilation and ordinary pytest. Confirm local launch and all eight routes. Use a distinct disposable migrated branch for any new live writes. Verify public SELECT-only role, read-only mode and independent access before submission. Do not rerun fixture-based live tests on the existing demo or mutated final-test branch. See [test guide](../tests/README.md) and [architecture](architecture.md).
+The operator confirmed 87 tests passed and four opt-in cases skipped after synchronizing main at 79346f7. The hosted application then passed eight of eight read-only route checks in a separate unauthenticated cloud browser, with no observed blocking defects. See [deployment verification](deployment_verification.md) for scope and evidence limitations.
+
+## Future regression guidance
+
+Verify clean checkout, dependencies, source workbook and generated CSVs; run compilation and ordinary pytest. Confirm local launch and all eight routes. Use a distinct disposable migrated branch for any new live writes. Reverify public SELECT-only role, read-only mode and independent access if hosting configuration changes. Do not rerun fixture-based live tests on the existing demo or mutated final-test branch. See [test guide](../tests/README.md) and [architecture](architecture.md).
