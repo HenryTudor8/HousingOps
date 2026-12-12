@@ -1,6 +1,6 @@
 # Implemented HousingOps relational model
 
-**Milestone 2, 16 PostgreSQL tables.** This is the implemented structure in [`sql/01_schema.sql`](../sql/01_schema.sql), not only the provisional Milestone 1 diagram. Two diagrams separate historical/reference information from operational workflows for readability. Cardinalities below use one-to-many relationships; mandatory references are enforced by `NOT NULL` foreign keys.
+**Final model: 16 baseline PostgreSQL tables plus a 17th audit table on migrated development branches.** This is the implemented structure in [`sql/01_schema.sql`](../sql/01_schema.sql), not only the provisional Milestone 1 diagram. Three diagrams separate historical/reference information from operational workflows for readability. Cardinalities below use one-to-many relationships; mandatory references are enforced by `NOT NULL` foreign keys.
 
 ## A. Public historical occupancy and physical inventory
 
@@ -152,9 +152,39 @@ erDiagram
 ## Design choices
 
 - **Normalization:** Historical observations reference property and term rather than repeating their labels. Room, bed, floor, and building records are distinct physical levels. A request's preferred buildings are **separate ranked rows**, not a comma-separated field. Semester rates are separate by building, room type, and academic year.
-- **Primary keys and cardinalities:** An observation has composite PK `(property_code, term_code)`. All other tables have individual text identifiers. Each child points to one parent; a parent may have zero or many children. `UNIQUE` rules additionally protect one room number per floor, bed label per room, rank per request, and rate per combination.
+- **Primary keys and cardinalities:** An observation has composite PK `(property_code, term_code)`. All other tables have individual text identifiers, including the audit table. Each child points to one parent; a parent may have zero or many children. `UNIQUE` rules additionally protect one room number per floor, bed label per room, rank per request, and rate per combination.
 - **Date integrity:** Confirmed bed assignments cannot overlap for the same bed **or resident**; active RA floor assignments cannot overlap for the same staff member, using `btree_gist` exclusion constraints on half-open date intervals `[start_date, end_date)`.
 - **CRUD rules:** `request_preferences.request_id` references its request with `ON DELETE CASCADE`, enabling safe deletion of a fictional draft/test request and its preferences. A partial unique index permits at most one **pending** request per resident.
-- **Scope/limitations:** The fictional staff-coverage policy allows multiple RAs to cover one floor but prevents one RA from serving overlapping floors. Cross-table hall/rate eligibility is validated by the Python generator/loader; it is not fully protected from arbitrary direct SQL writes. The matching SQL proposes candidate beds but does not perform a transactional room transfer.
+- **Scope/limitations:** The fictional staff-coverage policy allows multiple RAs to cover one floor but prevents one RA from serving overlapping floors. Cross-table hall/rate eligibility is validated by the Python generator/loader; it is not fully protected from arbitrary direct SQL writes. The matching SQL only proposes candidates; the private transfer service revalidates constraints and commits the change atomically.
 
 For the complete field types, keys, and constraints, consult the executable [schema](../sql/01_schema.sql).
+
+## C. Transfer approval audit (development only)
+
+```mermaid
+erDiagram
+    room_change_requests ||--o| transfer_approval_audit : approved_once
+    residents ||--o{ transfer_approval_audit : records
+    bed_assignments ||--o{ transfer_approval_audit : previous_assignment
+    bed_assignments ||--o{ transfer_approval_audit : new_assignment
+    beds ||--o{ transfer_approval_audit : previous_bed
+    beds ||--o{ transfer_approval_audit : destination_bed
+    transfer_approval_audit {
+        string audit_id PK
+        string request_id FK,UK
+        string resident_id FK
+        string previous_assignment_id FK
+        string new_assignment_id FK
+        string previous_bed_id FK
+        string destination_bed_id FK
+        date move_date
+        date stay_end
+        string academic_year
+        int preference_rank
+        decimal semester_rate_usd
+        string approved_by
+        timestamptz approved_at
+    }
+```
+
+The unique request foreign key permits at most one approval event per request. All six references are mandatory. Checks require a later stay end, distinct beds, positive rank and positive rate. Audit fields record the committed decision; the service maintains cross-record consistency in the same transaction. The actor is a demonstration label rather than an authenticated identity. See [migration 07](../sql/07_transfer_approval.sql) and [workflow handoff](workflow_handoff.md). The read-only baseline intentionally does not contain this table.

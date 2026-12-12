@@ -1,6 +1,6 @@
 # HousingOps SQL scripts
 
-These scripts implement and demonstrate the 16-table PostgreSQL database in Milestone 2. They have been executed by the project team on Neon PostgreSQL. **Do not run creation or loading procedures against an existing populated schema.**
+These scripts implement and demonstrate the 16-table baseline database and the optional 17th approval-audit table on private development branches. They have been executed by the project team on Neon PostgreSQL. **Do not run creation or loading procedures against an existing populated schema.**
 
 ## Run order
 
@@ -14,6 +14,10 @@ These scripts implement and demonstrate the 16-table PostgreSQL database in Mile
 | `04_historical_occupancy.sql` | Public term totals and property-level term changes | A/B are separate queries |
 | `05_crud_demo.sql` | CREATE, READ, UPDATE and DELETE of a fake room-change request and preference | Run sections **0 through 7 individually in order** |
 | `06_integrity_tests.sql` | Intentionally rejected foreign-key and overlapping-assignment inserts | Run each INSERT separately and expect SQL errors |
+
+| `07_transfer_approval.sql` | Adds the transfer approval audit table | Run only on a separately verified private development/test branch cloned from the populated baseline |
+
+The verification script counts the 16 original tables explicitly; the full table-name list contains 17 after migration 07. The loader still loads only the 16 original tables. The audit starts empty.
 
 The main [README](../README.md) covers the full Python → PostgreSQL reproduction procedure, while [evidence](../docs/evidence/README.md) contains exported results and screenshots.
 

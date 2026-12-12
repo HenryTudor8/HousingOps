@@ -53,16 +53,14 @@ password, even if the current template no longer contains it.
   changes. The preview itself does not write. The proposed stay end must match
   the existing source assignment end.
 - Transfer approval: first run sql/07_transfer_approval.sql on the isolated
-  development branch only. Select a pending request and candidate in Room-change
-  matching, build a preview, confirm and approve. The service commits the source
+  development branch only. Select a pending request and candidate in the Mobility Engine, build a preview, confirm and approve. The service commits the source
   assignment update, new assignment, request status and audit together.
   A receipt and recent audit history appear in the matching page.
   The actor label is fictional, not authenticated. The preview is refreshed
   before approval; the backend revalidates eligibility under transaction locks,
   rather than implementing a versioned compare-and-swap of the reviewed snapshot.
 
-Opt-in integration tests require a disposable development branch with the audit
-migration applied and a baseline without the audit table.
+Opt-in integration tests require a fresh disposable child of the populated baseline with the audit migration applied and a baseline without the audit table. Do not run against a branch with prior approved transfers that may occupy fixture beds.
 
     $env:HOUSINGOPS_RUN_TRANSFER_INTEGRATION="1"
     .\.venv\Scripts\python.exe -m pytest tests/test_transfer_service_integration.py -v --tb=no
@@ -84,10 +82,11 @@ The eight pages are grouped into Campus, Administration and Analysis. The
 presentation-only helpers in app/presentation.py and the light theme in
 .streamlit/config.toml provide consistent editorial hierarchy, fine rules,
 legible tables, and data-driven spatial and chronological graphics. Native
-Streamlit forms remain the source of all interactions. No schema or query
-changes are needed for this redesign. Restart Streamlit from the repository
+Streamlit forms remain the source of all interactions. No schema changes are needed for this redesign. Stage 4B adds a SELECT-only dossier query and a compact workspace selector. Restart Streamlit from the repository
 root to load the theme. Select the light theme in Streamlit settings if a
 previous browser theme preference overrides it.
 
 See [design acceptance and regression checks](../docs/stage4_design_review.md)
 before recording the final demo.
+
+The final tested revision is 7361d65; see [acceptance results](../docs/app_acceptance_checks.md) and [architecture](../docs/architecture.md). Public deployment remains a separate verification step.

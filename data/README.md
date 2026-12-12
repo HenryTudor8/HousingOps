@@ -1,16 +1,16 @@
 # HousingOps local data
 
-This folder intentionally excludes generated CSVs and the original Excel workbook from version control.
+Generated CSVs are excluded from version control. The course-approved original Excel workbook already tracked on main is preserved in the final merge.
 
 ## Public source, required for reproduction
 
-Obtain the N.C. A&T source workbook used in Milestone 1, titled **`Project Data.xlsx`** (Exhibit C: Current Site Data), and save it **exactly** at:
+Use the N.C. A&T source workbook used in Milestone 1, titled **`Project Data.xlsx`** (Exhibit C: Current Site Data), tracked at:
 
 ```text
 data/raw/Project Data.xlsx
 ```
 
-The `Demographics` worksheet has 25 properties and six historical term columns. The workbook was provided to the team for the approved project but **a verified public direct download URL is not currently included in this repository**. The team must provide graders access via an approved course attachment or stable download location before final submission.
+The `Demographics` worksheet has 25 properties and six historical term columns. The workbook was provided to the team for the approved project but **a verified public direct download URL is not currently included in this repository**. Verify the grader can access the repository and the tracked workbook; if unavailable, provide an approved copy.
 
 Do not substitute a similarly named or updated workbook without checking the counts. [Source documentation](../docs/data_sources.md) describes the expected totals.
 

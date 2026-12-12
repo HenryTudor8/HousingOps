@@ -1,9 +1,12 @@
 # HousingOps technical documentation
 
-- [Implemented relational schema / ERD](schema_erd.md): all 16 tables, PK/FK relationships, cardinalities, and design decisions.
-- [Public data sources and transformation](data_sources.md): N.C. A&T historical occupancy, rates, and provenance.
-- [Synthetic data methodology](synthetic_data.md): fictional records, deterministic seed, limitations, and scenario validation.
-- [Milestone 2 evidence](evidence/README.md): query-result CSVs and selected screenshots from Neon.
-- [Development roadmap](project_roadmap.md): post-Milestone 2 prototype and remaining tasks.
+- [Relational model / ERD](schema_erd.md): 16 baseline tables and development audit table, keys and cardinalities.
+- [System architecture](architecture.md): data pipeline, application layers, branch routing and deployment boundary.
+- [Public data sources](data_sources.md) and [synthetic methodology](synthetic_data.md).
+- [Workflow handoff](workflow_handoff.md): implemented preview, reviewed approval and transaction.
+- [Development record](project_roadmap.md): evolution and remaining delivery work.
+- [Stage 4 design](stage4_design_review.md) and [Stage 4B remediation](stage4b_audit_remediation.md): historical design records.
+- [Final acceptance record](app_acceptance_checks.md): actual offline, live and browser test results and limitations.
+- [Evidence index](evidence/README.md): original SQL exports/screenshots and final evidence collection guidance.
 
-The repository contains implementation code and demonstration evidence, not private housing records. The original historical workbook is kept out of Git and must be obtained separately from an approved source. The final Streamlit user interface is a subsequent milestone.
+The repository contains fictional operational records and public historical aggregates, not private student records. The original workbook tracked on main is preserved; processed CSVs are generated locally. The individual course reports are separately authored by the students.
